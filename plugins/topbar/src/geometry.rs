@@ -184,12 +184,12 @@ pub(super) fn lang_slot() -> i32 {
 
 /// The network icon's slot, 0 when it is hidden (topbar-no-network.txt).
 pub(super) fn net_slot() -> i32 {
-    if opt(Opt::NoNet) != 0 { 0 } else if winrust_common::style::caelestia() { paint::STATUS_SLOT } else { tray_grid::metrics().wifi }
+    if !aerospark::in_panel() && opt(Opt::NoNet) != 0 { 0 } else if winrust_common::style::caelestia() { paint::STATUS_SLOT } else { tray_grid::metrics().wifi }
 }
 
 /// The sound icon's slot, 0 when it is hidden (topbar-no-sound.txt).
 pub(super) fn vol_slot() -> i32 {
-    if opt(Opt::NoSound) != 0 { 0 } else if winrust_common::style::caelestia() { paint::STATUS_SLOT } else { tray_grid::metrics().vol }
+    if !aerospark::in_panel() && opt(Opt::NoSound) != 0 { 0 } else if winrust_common::style::caelestia() { paint::STATUS_SLOT } else { tray_grid::metrics().vol }
 }
 
 /// The PC battery slot (icon + percentage), 0 when no battery is present.
@@ -205,6 +205,7 @@ pub(super) fn dev_slot() -> i32 {
 /// The width of the right group: exactly what paint() draws at those offsets. A wider slot was a hole between the
 /// volume icon and the clock (and a click on empty space opened the battery panel).
 pub(super) fn sys_w_for_vert(vertical: bool) -> i32 {
+    if aerospark::app_only_dock() { return 0; }
     let g = tray_grid::metrics();
     if winrust_common::style::caelestia() {
         // the side bar's own equal slots
@@ -212,9 +213,9 @@ pub(super) fn sys_w_for_vert(vertical: bool) -> i32 {
         return sc(lang_slot() + if pill > 0 { pill + g.end } else { 0 });
     }
     let total = g.sys_logical_width(
-        opt(Opt::NoLang) == 0,
-        opt(Opt::NoNet) == 0,
-        opt(Opt::NoSound) == 0,
+        lang_slot() > 0,
+        net_slot() > 0,
+        vol_slot() > 0,
         BAT.get().0 >= 0,
         devbat::list().len(),
         vertical,
@@ -238,6 +239,7 @@ pub(super) unsafe fn text_size(dc: HDC, f: HFONT, s: &str) -> (i32, i32) {
 /// The clock cell: along a horizontal bar, the wider of the time and the date in the bar's own fonts (with equal air on
 /// both sides); along a vertical side bar, the stacked clock height.
 pub(super) fn clock_w() -> i32 {
+    if aerospark::app_only_dock() { return 0; }
     if opt(Opt::NoClock) != 0 || second::hides().clock {
         return 0;
     }

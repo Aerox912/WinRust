@@ -5,6 +5,7 @@ use super::HOT;
 use super::layout::*;
 
 pub(super) unsafe fn paint(hwnd: HWND) {
+    let _panel = crate::aerospark::PanelScope::enter(hwnd);
     if use_dock(hwnd) {
         return dock::paint(hwnd);
     }
@@ -174,8 +175,18 @@ unsafe fn paint_horiz(hwnd: HWND, dc: HDC, cr: RECT, fonts: [HFONT; 4], alpha: u
         text(dc, &dt, RECT { top: mid - sc(1), ..cb }, mix(pal().dim, pal().text, 0.35), DT_CENTER);
     }
 
+    if side.system > 0 {
+        let (start, end) = side.system_span(cr.right);
+        let mut layout = crate::layout(cr.right);
+        layout.sys = (start, end);
+        crate::tray_grid::paint_system_h(dc, &layout, hot, top, bot, f_small, f_bold);
+    }
     if side.widgets_w > 0 {
         crate::widgets::paint(dc, side.widgets_x(cr.right), top, bot, alpha);
+    }
+    if crate::aerospark::is_panel(hwnd) {
+        let left = slots.first().map_or(sc(60), |(x, w)| x + w + sc(12));
+        crate::widgets::aerospark::paint(dc, left, side.widgets_x(cr.right) - sc(12), cr.right / 2, top, bot);
     }
 }
 

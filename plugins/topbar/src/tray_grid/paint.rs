@@ -4,6 +4,7 @@ use super::*;
 
 /// Paints the horizontal system status group (language, network, volume, PC battery, connected devices) on one grid.
 pub(crate) unsafe fn paint_system_h(dc: HDC, l: &Layout, hot: i32, top: i32, bot: i32, f_txt: HFONT, f_bold: HFONT) {
+    if crate::aerospark::app_only_dock() || l.sys.1 <= l.sys.0 { return; }
     let g = metrics();
     let cell = |x: i32, len: i32| RECT { left: x, top, right: x + len, bottom: bot };
     let mid = (top + bot) / 2;

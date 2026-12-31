@@ -23,7 +23,9 @@ use std::{
 #[macro_use]
 extern crate winrust_common;
 use winrust_common as i18n;
-use winrust_common::style::{Style, card, icon_ink, on_accent, pal, rgb, style, ui_face};
+use winrust_common::style::{Pal, Style, card, icon_ink, on_accent, pal as base_pal, rgb, style, ui_face};
+
+fn pal() -> &'static Pal { if aerospark::in_panel() { &aerospark::PALETTE } else { base_pal() } }
 mod app_icon; // the app-icon size rule, pure so it can be tested on any host
 mod clip;
 mod rec; // screen recording into an MP4 file
@@ -106,6 +108,7 @@ mod apps;
 mod pins;
 mod buttons;
 mod power;
+mod aerospark; // AeroSpark top status panel and opt-in Dock profile
 mod anim;
 mod edge;
 mod dim;

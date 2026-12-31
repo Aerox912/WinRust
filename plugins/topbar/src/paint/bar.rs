@@ -190,7 +190,7 @@ pub(crate) unsafe fn row(dc: HDC, cr: RECT, fonts: [HFONT; 4], alpha: u8) {
     });
 
     // a hairline between the app buttons and the tray side
-    if crate::opt(Opt::NoTrayLine) == 0 {
+    if crate::opt(Opt::NoTrayLine) == 0 && !crate::aerospark::app_only_dock() {
         fill(dc, RECT { left: l.apps.0 - sc(5), top: mid - sc(9), right: l.apps.0 - sc(5) + 1, bottom: mid + sc(9) }, pal().line, 0);
     }
 

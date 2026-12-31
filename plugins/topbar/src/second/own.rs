@@ -37,6 +37,10 @@ unsafe fn key_of(mon: isize) -> String {
 
 /// The dock on the monitor `mon`. Settings of its own say themselves whether it has Search.
 unsafe fn of(mon: isize) -> Dock {
+    if crate::aerospark::app_only_dock() {
+        let parts = Parts { start: true, pins: true, tray: false, clock: false, widgets: false, hide: st::lend(None, st::autohide_mode) };
+        return (None, parts, true);
+    }
     let own = if crate::mac_dock() { st::screen_dock(&key_of(mon)) } else { None };
     match own {
         Some(s) => (Some((s.cfg, s.parts.hide)), s.parts, false),

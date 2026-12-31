@@ -38,6 +38,7 @@ pub(crate) fn tools_keys() -> Vec<i32> {
 
 /// The buttons that share the row with Start and the apps, without the hidden ones (#277).
 pub(crate) fn lead_keys() -> &'static [i32] {
+    if aerospark::app_only_dock() { return &[]; }
     if win7() {
         // Windows 7: the tools sit behind one dropdown button next to Start; none of them takes a bar slot.
         return if tools_keys().is_empty() { &[] } else { &[TOOLS] };
@@ -50,6 +51,7 @@ pub(crate) fn lead_keys() -> &'static [i32] {
 
 /// The slots Search takes in a row of buttons: the wide field takes four (#228); Windows 7 has no wide field.
 pub(crate) fn search_slots() -> usize {
+    if aerospark::app_only_dock() { return 0; }
     match opt(Opt::NoSearch) {
         0 if opt(Opt::SearchPill) != 0 && !vert() && !win7() => 4,
         0 => 1,

@@ -136,6 +136,7 @@ pub(crate) fn system_center(h: i32) -> i32 {
         WIFI_I => sc(lang_slot()) + sc(net_slot()) / 2,
         VOL_I => sc(lang_slot()) + sc(net_slot()) + sc(vol_slot()) / 2,
         BAT_I => sc(lang_slot()) + sc(net_slot()) + sc(vol_slot()) + sc(bat_slot()) / 2,
+        DEV_I => sc(lang_slot() + net_slot() + vol_slot() + bat_slot() + dev_slot() * devbat::list().len() as i32) - sc(dev_slot()) / 2,
         _ => 0,
     }
 }

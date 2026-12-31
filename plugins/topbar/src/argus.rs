@@ -59,6 +59,10 @@ pub(super) unsafe fn keep_control(recipient: HWND) -> bool {
 /// Once a second (the status tick): take an Argus monitor that is invisible because its taskbar is, follow its
 /// width, and let the stand-in track the layout. Everything is cheap window queries; Argus does the rest.
 pub(crate) unsafe fn poll(hwnd: HWND) {
+    if crate::aerospark::app_only_dock() {
+        if ARGUS.get() != 0 { release(hwnd); }
+        return;
+    }
     // a side bar takes no strip (like the widgets): give one back if the bar was horizontal before
     if vert() || HOST.get().is_null() || CLOSING.load(Relaxed) {
         if ARGUS.get() != 0 {
@@ -118,6 +122,7 @@ pub(crate) unsafe fn place_tray(sys0: i32, sys1: i32, top: i32, bot: i32) {
 /// The width the strip takes on the bar (0 without one, or on a side bar). Latched at its widest so far, the
 /// way the widgets' pills keep their size: a reading that gains a digit must not move the row on the bar.
 pub(crate) fn width() -> i32 {
+    if crate::aerospark::app_only_dock() { return 0; }
     if vert() || ARGUS.get() == 0 || second::lent() { // the one readings strip stands on the main bar
         return 0;
     }

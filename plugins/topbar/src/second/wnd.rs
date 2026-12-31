@@ -47,7 +47,7 @@ pub(super) unsafe fn wins_here(hwnd: HWND, i: i32) -> Vec<HWND> {
 pub(super) unsafe fn press_button(hwnd: HWND, i: i32, msg: u32, wp: WPARAM) {
     match i {
         NONE if msg == WM_LBUTTONDOWN => if fly::any_open() { fly::close(); },
-        LANG | WIFI_I | VOL_I | BAT_I => vertical::system_click(hwnd, i, msg == WM_LBUTTONDOWN, msg == WM_MBUTTONDOWN),
+        LANG | WIFI_I | VOL_I | BAT_I | DEV_I => vertical::system_click(hwnd, i, msg == WM_LBUTTONDOWN, msg == WM_MBUTTONDOWN),
         CLOCK if msg == WM_LBUTTONDOWN => panel(hwnd, fly::Kind::Cal),
         CHEV if msg == WM_LBUTTONDOWN => choose(hwnd),
         SEARCH if msg == WM_LBUTTONDOWN => search::open(hwnd),
@@ -134,6 +134,7 @@ unsafe fn right_click(hwnd: HWND, x: i32, y: i32) {
 }
 
 pub(super) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    let _panel = crate::aerospark::PanelScope::enter(hwnd);
     let (x, y) = ((lp & 0xffff) as i16 as i32, ((lp >> 16) & 0xffff) as i16 as i32);
     if matches!(msg, WM_MOUSELEAVE | WM_LBUTTONDOWN | WM_MBUTTONDOWN | WM_RBUTTONDOWN | WM_DESTROY) {
         tray::hover::leave(hwnd);
@@ -203,13 +204,16 @@ pub(super) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
                     if let Some((index, cell)) = dock::tray_cell(hwnd, now.1) {
                         tray::hover::start(hwnd, index, if index.is_none() { TAPP } else { NONE }, cell);
                     }
-                } else if (TAPP..TAPP + 64).contains(&now.1) || matches!(now.1, CLOCK | CHEV | LANG | WIFI_I | VOL_I | BAT_I) { at_monitor(hwnd, || {
+                } else if (TAPP..TAPP + 64).contains(&now.1) || matches!(now.1, CLOCK | CHEV | LANG | WIFI_I | VOL_I | BAT_I | DEV_I) { at_monitor(hwnd, || {
                     let mut cr = RECT::default();
                     GetClientRect(hwnd, &mut cr);
                     let (side, shown) = right(hwnd);
-                    if matches!(now.1, LANG | WIFI_I | VOL_I | BAT_I) {
-                        let top = side.system_span(cr.bottom).0 + system_center(now.1);
-                        tray::hover::start(hwnd, None, now.1, RECT { top, bottom: top, ..cr });
+                    if matches!(now.1, LANG | WIFI_I | VOL_I | BAT_I | DEV_I) {
+                        let is_v = edge_of(hwnd).is_vert();
+                        let axis = if is_v { cr.bottom } else { cr.right };
+                        let center = side.system_span(axis).0 + system_center(now.1);
+                        let cell = if is_v { RECT { top: center, bottom: center, ..cr } } else { RECT { left: center, right: center, ..cr } };
+                        tray::hover::start(hwnd, None, now.1, cell);
                     } else if matches!(now.1, CLOCK | CHEV) {
                         let is_v = edge_of(hwnd).is_vert();
                         let cell = match (now.1, is_v) {

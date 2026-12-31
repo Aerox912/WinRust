@@ -51,7 +51,7 @@ impl Side {
     /// Left edge of tray cell `k` (the chevron is the leftmost, k = 0) on a bar `width` wide.
     pub(super) fn tray_x(&self, width: i32, k: usize) -> i32 {
         if let Some(g) = self.grid { return g.bounds(self.system_span(width).0 - g.height(), k).top; }
-        width - self.clock_w - (self.icons as i32 + 1 - k as i32) * self.cell
+        width - self.clock_w - self.system - (self.icons as i32 + 1 - k as i32) * self.cell
     }
 
     /// Left edge of the widgets, the leftmost of the group.
@@ -64,6 +64,10 @@ impl Side {
     pub(super) fn hit(&self, width: i32, x: i32) -> Option<i32> {
         if self.clock && x >= width - self.clock_w {
             return Some(CLOCK);
+        }
+        if self.system > 0 {
+            let (start, end) = self.system_span(width);
+            if (start..end).contains(&x) { return Some(system_hit(x - start)); }
         }
         if !self.tray || x < self.tray_x(width, 0) {
             return (self.widgets_w > 0 && x >= self.widgets_x(width)).then_some(NONE); // a widget is no button
@@ -92,13 +96,14 @@ const TRAY_W: i32 = 28; // one tray cell, logical px
 
 /// This bar's end group at the scale in effect, and the TAPPS indices of the tray icons it shows (none with the tray hidden).
 pub(super) fn right(hwnd: HWND) -> (Side, Vec<usize>) {
+    let _panel = crate::aerospark::PanelScope::enter(hwnd);
     let mods = modules_of(hwnd);
     let is_v = edge_of(hwnd).is_vert();
     let tray = mods.tray;
     let shown = if tray { icons(hwnd) } else { Vec::new() };
     let clock = mods.clock;
     let clock_len = if !clock { 0 } else if is_v { vertical::clock_h() } else { clock_w() };
-    let widgets = if mods.widgets && !is_v { crate::widgets::width() } else { 0 };
+    let widgets = if mods.widgets && !is_v && !crate::aerospark::is_panel(hwnd) { crate::widgets::width() } else { 0 };
     let mut side = Side::new(tray, clock, shown.len(), clock_len, sc(TRAY_W)).with_widgets(widgets);
     if tray && is_v && (bar_side_titles(hwnd) || is_extra(hwnd)) {
         let mut client = RECT::default();
@@ -107,6 +112,7 @@ pub(super) fn right(hwnd: HWND) -> (Side, Vec<usize>) {
         let sys = sys_w_for_vert(true);
         side.system = if sys > 0 { sys + sc(4) } else { 0 };
     }
+    if crate::aerospark::is_panel(hwnd) { side.system = sys_w_for_vert(false); }
     (side, shown)
 }
 
@@ -207,6 +213,7 @@ pub(super) fn row_slots(w: i32, n: usize, gap: i32, min: i32, max: i32, side: i3
 /// Reserving room for up to 8 tray icons of the whole tray here, as before, squeezed the buttons on bars that show only a
 /// few of them.
 pub(super) unsafe fn slots_for(w: HWND, width: i32, list: &[usize], side: i32) -> Vec<(i32, i32)> {
+    if crate::aerospark::is_panel(w) && list.len() == 1 && list[0] == 0 { return vec![(sc(12), sc(BTN_W))]; }
     if list.is_empty() {
         return Vec::new();
     }
@@ -268,6 +275,7 @@ pub(super) fn classify(side: &Side, width: i32, x: i32, slots: &[(i32, i32)], li
 /// CLOCK, CHEV, TAPP + the icon's place on this bar, SEARCH, a button index (0 = Start) or NONE.
 /// `pos` is client x on horizontal bars and client y on vertical bars.
 pub(super) unsafe fn hit(w: HWND, x: i32, y: i32) -> i32 {
+    let _panel = crate::aerospark::PanelScope::enter(w);
     let is_v = edge_of(w).is_vert();
     let pos = if is_v { y } else { x };
     if floats(w) {

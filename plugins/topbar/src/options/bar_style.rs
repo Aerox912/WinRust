@@ -23,6 +23,7 @@ pub(crate) fn start_mac_of(is_mac: bool, is_win7: bool) -> bool { is_mac && !is_
 
 /// Whether the Settings gear shows at the bar's left end. The Windows 7 style keeps it in the tools dropdown.
 pub(crate) fn gear_on_bar() -> bool {
+    !aerospark::app_only_dock() &&
     opt(Opt::NoGear) == 0 && !win7()
 }
 

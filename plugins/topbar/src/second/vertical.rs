@@ -5,6 +5,7 @@ use super::HOT;
 use super::layout::*;
 
 pub(super) unsafe fn system_click(hwnd: HWND, key: i32, left: bool, mid: bool) {
+    let _panel = crate::aerospark::PanelScope::enter(hwnd);
     click(key, left, mid);
     if key == LANG && !left { return; }
     match fly::open_kind() {
@@ -12,7 +13,9 @@ pub(super) unsafe fn system_click(hwnd: HWND, key: i32, left: bool, mid: bool) {
             let center = at_monitor(hwnd, || {
                 let mut b = RECT::default();
                 GetWindowRect(hwnd, &mut b);
-                b.top + right(hwnd).0.system_span(b.bottom - b.top).0 + system_center(key)
+                let axis = if edge_of(hwnd).is_vert() { b.bottom - b.top } else { b.right - b.left };
+                let at = right(hwnd).0.system_span(axis).0 + system_center(key);
+                if edge_of(hwnd).is_vert() { b.top + at } else { b.left + at }
             });
             let top = edge_of(hwnd) == workarea::Edge::Top;
             fly::move_menu(center, hwnd, top);

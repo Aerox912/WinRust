@@ -70,6 +70,7 @@ fn kept(icon: &TIcon, shown: &[String], all: bool) -> bool {
 
 /// Indices into TAPPS of the icons kept on the bar; the rest live in the chevron flyout ("every icon" keeps none there).
 pub(crate) fn bar_idx() -> Vec<usize> {
+    if crate::aerospark::app_only_dock() { return Vec::new(); }
     if second::hides().tray {
         return Vec::new();
     }
@@ -134,11 +135,13 @@ pub(crate) fn windows_promoted() -> Option<Vec<String>> {
 }
 /// True when the chevron has something to show: at least one tray icon lives only in its flyout.
 pub(crate) fn chevron_shown() -> bool {
+    if crate::aerospark::app_only_dock() { return false; }
     !second::hides().tray && with_tray(|icons, shown, all| !all && icons.iter().any(|x| !x.hidden && !kept(x, shown, all)))
 }
 
 /// Bar slots of the tray: the icons kept on the bar, plus the chevron when it is shown.
 pub(crate) fn tray_count() -> usize {
+    if crate::aerospark::app_only_dock() { return 0; }
     if second::hides().tray { return 0; } // as `bar_idx`: the slots of icons this dock does not draw would stay as a clickable gap
     // Layout needs only the slot count. Leave both saved orders untouched.
     with_tray(|icons, shown, all| {

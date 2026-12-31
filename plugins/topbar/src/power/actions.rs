@@ -12,6 +12,7 @@ pub(crate) fn show_pill_hibernate(can_hibernate: bool, hide_opt: u32) -> bool {
 /// The buttons of the pill; none when switched off in the bar's settings (#208), and the pill takes no room then.
 /// The Windows 7 style shows only the touch keyboard here: Restart and Shut down live in Start's shut-down button.
 pub(crate) fn power_keys() -> Vec<i32> {
+    if aerospark::app_only_dock() { return Vec::new(); }
     if win7() {
         return if opt(Opt::Keyboard) != 0 { vec![KEYB] } else { Vec::new() };
     }

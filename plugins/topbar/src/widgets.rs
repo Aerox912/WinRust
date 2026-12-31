@@ -9,6 +9,7 @@
 use super::*;
 use std::sync::Mutex;
 
+pub(crate) mod aerospark;
 mod draw;
 mod gpu;
 mod net;
@@ -79,6 +80,7 @@ fn record(samples: &mut [u8; HISTORY], percent: u8) -> bool {
 }
 
 pub(crate) fn meter_width() -> i32 {
+    if crate::aerospark::app_only_dock() { return 0; }
     if crate::opt(Opt::CpuWidget) == 2 && !vert() && !second::hides().widgets { sc(30) } else { 0 }
 }
 
@@ -166,6 +168,7 @@ fn own() -> (Vec<String>, bool) {
 
 /// What the bar being drawn or measured shows: nothing on another monitor's dock whose widgets are hidden.
 fn texts() -> Vec<String> {
+    if crate::aerospark::app_only_dock() { return Vec::new(); }
     if second::hides().widgets {
         return Vec::new();
     }
@@ -178,7 +181,7 @@ fn texts() -> Vec<String> {
 pub(crate) fn poll() -> bool {
     let (new, meter_changed) = own();
     let changed = std::mem::replace(&mut *OWN.lock().unwrap(), new.clone()) != new;
-    poll_mods() | changed | meter_changed
+    poll_mods() | changed | meter_changed | aerospark::poll()
 }
 
 /// Reads the file again when it changed; true when the texts did.
@@ -240,6 +243,7 @@ fn slots(dc: HDC, f: HFONT, t: &[String]) -> Vec<i32> {
 
 /// The width the widgets take on the bar (0 without any, or on a side bar).
 pub(crate) fn width() -> i32 {
+    if crate::aerospark::app_only_dock() { return 0; }
     let t = texts();
     if t.is_empty() || vert() {
         return meter_width();
